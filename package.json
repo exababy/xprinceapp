@@ -8,13 +8,16 @@
     "player"
   ],
   "scripts": {
+    "start": "node start.mjs",
     "build": "npm run build -w player && npm run build -w web",
-    "start": "npm start -w server",
+    "apk": "node scripts-apk.mjs",
     "dev:web": "npm run dev -w web",
-    "dev:server": "npm run dev -w server",
-    "apk": "node scripts-apk.mjs"
+    "dev:server": "npm run dev -w server"
   },
   "dependencies": {
     "qrcode-generator": "^1.4.4"
+  },
+  "engines": {
+    "node": ">=22.5"
   }
 }

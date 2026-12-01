@@ -15,6 +15,7 @@ const ONLINE_MS = 35000;
 const now = () => Date.now();
 const app = express();
 app.disable('x-powered-by');
+if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY); // ters vekil arkasında gerçek IP
 
 // Oynatıcı APK içinden (file://) ve başka kökenlerden çağırır; kimlik doğrulama çerezle değil başlıkla yapılır.
 app.use((req, res, next) => {
@@ -42,13 +43,15 @@ function auth(req, res, next) {
   } catch { bad(res, 'Oturum geçersiz', 401); }
 }
 
-// Basit deneme sınırı: IP başına dakikada 20 giriş/kayıt denemesi
+// Basit deneme sınırı: IP başına dakikada en fazla `max` istek (her uç için ayrı sayaç)
 const attempts = new Map();
-function limiter(req, res, next) {
-  const k = req.ip, t = now(), a = (attempts.get(k) || []).filter((x) => t - x < 60000);
-  if (a.length >= 20) return bad(res, 'Çok fazla deneme. Lütfen biraz bekleyin.', 429);
+const limit = (name, max) => (req, res, next) => {
+  const k = name + req.ip, t = now(), a = (attempts.get(k) || []).filter((x) => t - x < 60000);
+  if (a.length >= max) return bad(res, 'Çok fazla deneme. Lütfen biraz bekleyin.', 429);
   a.push(t); attempts.set(k, a); next();
-}
+};
+setInterval(() => attempts.clear(), 600000).unref();
+const limiter = limit('auth', 20);
 
 app.post('/api/auth/register', limiter, wrap((req, res) => {
   const { name, email, password } = req.body || {};
@@ -78,13 +81,15 @@ app.patch('/api/auth/me', auth, wrap((req, res) => {
 }));
 
 /* ---------------- Medya ---------------- */
+const MEDIA_EXT = /^\.(jpe?g|png|gif|webp|avif|bmp|mp4|m4v|mov|webm|mkv|ogv)$/i;
 const upload = multer({
   storage: multer.diskStorage({
     destination: MEDIA_DIR,
     filename: (req, file, cb) => cb(null, crypto.randomUUID() + (path.extname(file.originalname || '').toLowerCase().replace(/[^.a-z0-9]/g, '') || '')),
   }),
   limits: { fileSize: 2 * 1024 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, /^(image|video)\//.test(file.mimetype)),
+  // Yalnızca bilinen görsel/video uzantıları: yüklenen dosya aynı kökenden sunulduğu için HTML/SVG kabul edilmez
+  fileFilter: (req, file, cb) => cb(null, /^(image|video)\//.test(file.mimetype) && MEDIA_EXT.test(path.extname(file.originalname || ''))),
 });
 const pubMedia = (m) => ({ ...m, user_id: undefined, src: '/media/files/' + m.filename, thumbSrc: m.thumb ? '/media/files/' + m.thumb : m.mime.startsWith('image/') ? '/media/files/' + m.filename : null });
 const rmFile = (f) => f && fs.rm(path.join(MEDIA_DIR, path.basename(f)), { force: true }, () => {});
@@ -124,7 +129,7 @@ app.post('/api/media/delete', auth, wrap((req, res) => {
   }
   res.json(out);
 }));
-app.use('/media/files', express.static(MEDIA_DIR, { maxAge: '365d', immutable: true, index: false }));
+app.use('/media/files', (req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox"); next(); }, express.static(MEDIA_DIR, { maxAge: '365d', immutable: true, index: false }));
 
 /* ---------------- Oynatma listeleri ---------------- */
 const emptyData = (portrait) => ({
@@ -331,7 +336,7 @@ function contentFor(d) {
 }
 const deviceByToken = (t) => (t ? q.get('SELECT * FROM devices WHERE token=?', String(t)) : null);
 
-app.post('/api/player/hello', wrap((req, res) => {
+app.post('/api/player/hello', limit('hello', 120), wrap((req, res) => {
   const b = req.body || {};
   let d = deviceByToken(b.token);
   if (!d) {
@@ -418,8 +423,9 @@ app.get('/api/server-info', (req, res) => {
 /* ---------------- Statik dosyalar ---------------- */
 const playerDist = path.join(ROOT, 'player/dist');
 const webDist = path.join(ROOT, 'web/dist');
-const apk = path.join(ROOT, 'android/app/build/outputs/apk/release/xprince-player.apk');
-app.get('/download/player.apk', (req, res) => (fs.existsSync(apk) ? res.download(apk, 'xprince-player.apk') : bad(res, 'APK henüz derlenmedi (npm run apk)', 404)));
+// Önce yeni derlenen APK, yoksa depoyla gelen hazır APK
+const apks = [path.join(ROOT, 'android/app/build/outputs/apk/release/xprince-player.apk'), path.join(ROOT, 'release/xprince-player.apk')];
+app.get('/download/player.apk', (req, res) => { const f = apks.find((p) => fs.existsSync(p)); f ? res.download(f, 'xprince-player.apk') : bad(res, 'APK bulunamadı (npm run apk ile derleyin)', 404); });
 app.use('/player', express.static(playerDist));
 app.use(express.static(webDist));
 app.get(/^\/(?!api\/|media\/|player\/).*/, (req, res) => {
@@ -446,6 +452,8 @@ wss.on('connection', (ws, req) => {
 });
 function poke(deviceId) { for (const ws of sockets.get(deviceId) || []) { try { ws.send('poke'); } catch {} } }
 function pokeUser(userId) { for (const d of q.all('SELECT id FROM devices WHERE user_id=?', userId)) poke(d.id); }
+// Hiç eşlenmemiş ve bir gündür görülmeyen kayıtları temizle
+setInterval(() => q.run('DELETE FROM devices WHERE user_id IS NULL AND last_seen<?', now() - 864e5), 3600000).unref();
 setInterval(() => { for (const set of sockets.values()) for (const ws of set) { try { ws.ping(); } catch {} } }, 25000);
 
 server.listen(PORT, () => {

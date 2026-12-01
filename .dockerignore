@@ -1,0 +1,7 @@
+node_modules
+**/node_modules
+web/dist
+player/dist
+server/data
+android
+.git
