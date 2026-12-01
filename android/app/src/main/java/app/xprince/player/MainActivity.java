@@ -359,7 +359,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void reload() {
-            ui.post(() -> { if (web != null) web.loadUrl(PAGE); });
+            // "Ekranı Yenile": web sayfalarının eski kopyası kalmasın diye WebView önbelleği de temizlenir
+            ui.post(() -> { if (web != null) { web.clearCache(true); web.loadUrl(PAGE); } });
         }
 
         @JavascriptInterface

@@ -4,7 +4,7 @@ import { Stage, playlistDuration, resolveSchedule, mediaUrls } from '../../share
 import qrcode from 'qrcode-generator';
 
 const N = window.XPNative || null; // Android köprüsü (yoksa tarayıcıdayız)
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const $ = (id) => document.getElementById(id);
 const rot = $('rot'), stageEl = $('stage'), ui = $('ui'), ident = $('ident'), dim = $('dim');
 

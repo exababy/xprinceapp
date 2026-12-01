@@ -140,6 +140,8 @@ export default function Props({ B }) {
             </>}
             {c.type === 'web' && <>
               <div style={{ marginBottom: 7 }}><label className="label xs">Adres</label><input className="input" style={{ height: 26, fontSize: 12 }} value={c.props.url || ''} onFocus={B.begin} onChange={(e) => P('url')(e.target.value)} /></div>
+              {!/^https?:\/\//.test(c.props.url || '') && <div className="err xs">Adres http:// veya https:// ile başlamalıdır.</div>}
+              {((c.props.url || '').match(/\?/g) || []).length > 1 && <div className="err xs">Birden fazla “?” var. İlk parametre ? ile, sonrakiler &amp; ile eklenir: …/?rotate=270&amp;noshorts</div>}
               <Row label="Yakınlık"><input type="range" min="0.25" max="3" step="0.05" value={c.props.zoom || 1} onPointerDown={B.begin} onChange={(e) => P('zoom')(Number(e.target.value))} /><span className="xs muted" style={{ width: 28, textAlign: 'right' }}>{Math.round((c.props.zoom || 1) * 100)}%</span></Row>
             </>}
             {c.type === 'playlist' && <Row label="Liste"><select className="select" value={c.props.playlistId || ''} onChange={(e) => { const p = B.lists.find((x) => x.id == e.target.value); one((cl) => { cl.props.playlistId = Number(e.target.value); if (p) cl.name = p.name; }); }}>{B.lists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Row>}

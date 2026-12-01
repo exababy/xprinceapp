@@ -60,6 +60,7 @@ export default function Library({ B }) {
           <label className="label" style={{ color: 'var(--text)', fontSize: 12.5 }}>Web sitesi URL</label>
           <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && okUrl && B.addItem({ k: 'web', url })} />
           {!okUrl && <div className="err xs">URL http:// veya https:// ile başlamalıdır.</div>}
+          {(url.match(/\?/g) || []).length > 1 && <div className="err xs">Adreste birden fazla “?” var. İlk parametre ? ile, sonrakiler &amp; ile eklenir: …/?rotate=270&amp;noshorts</div>}
           <button className="btn primary" style={{ width: '100%', margin: '10px 0' }} disabled={!okUrl} onClick={() => B.addItem({ k: 'web', url })}><Plus size={14} />Web sitesi ekle</button>
           <div className="card small muted" style={{ padding: '9px 10px', borderStyle: 'dashed', cursor: okUrl ? 'grab' : 'default', opacity: okUrl ? 1 : 0.5 }} {...(okUrl ? dragItem({ k: 'web', url }) : {})}>⠿ Ya da yerleştirmek için önizlemeye sürükleyin</div>
           <p className="hint" style={{ marginTop: 12 }}>Not: Bazı siteler başka sayfaların içinde gösterilmeye izin vermez (X-Frame-Options). Böyle bir site ekranda boş görünür.</p>
