@@ -329,6 +329,7 @@ const WIDGETS = {
   },
 };
 
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const SHAPE_CLIP = {
   triangle: 'polygon(50% 0, 100% 100%, 0 100%)',
   diamond: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)',
@@ -453,7 +454,11 @@ export class Stage {
     if (v && w.mode === 'in') {
       let want = local + ((c.props && c.props.trimStart) || 0);
       if (isFinite(v.duration) && v.duration > 0) want = want % v.duration;
-      if (v.readyState >= 1 && Math.abs(v.currentTime - want) > (playing ? 0.6 : 0.08)) { try { v.currentTime = want; } catch (e) {} }
+      // Oynarken sık sık konum atlatmak yavaş cihazlarda videoyu sürekli arabelleğe düşürür:
+      // yalnızca fark büyükse, video atlama yapmıyorken ve en fazla 8 saniyede bir eşitle.
+      const drift = Math.abs(v.currentTime - want), nowMs = Date.now();
+      if (!playing) { if (v.readyState >= 1 && drift > 0.08) { try { v.currentTime = want; } catch (e) {} } }
+      else if (v.readyState >= 2 && !v.seeking && drift > 2 && nowMs - (el._seekAt || 0) > 8000) { el._seekAt = nowMs; try { v.currentTime = want; } catch (e) {} }
       if (playing && v.paused) {
         const pr = v.play();
         if (pr && pr.catch) pr.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } });
@@ -487,6 +492,7 @@ export class Stage {
         v.playsInline = true;
         v.setAttribute('playsinline', '');
         v.preload = 'auto';
+        v.poster = BLANK; // Android WebView'un varsayılan "oynat" kapak görüntüsünü gizler
         v.style.objectFit = p.fit || 'cover';
         v.src = this.url(p.src);
         el._video = v;
