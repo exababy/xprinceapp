@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>XPrince Player</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+#rot{position:absolute;left:50%;top:50%;overflow:hidden;background:#000}
+#stage{position:absolute}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#0b0b0c;padding:4vmin;box-sizing:border-box;z-index:50;cursor:default}
+.scr h1{font-size:5vmin;margin:0 0 1.5vmin;font-weight:700;letter-spacing:-.02em}
+.scr h1 i{color:#f97316;font-style:normal}
+.scr p{font-size:2.4vmin;opacity:.7;margin:.6vmin 0;max-width:80vmin;line-height:1.45}
+.code{font-size:13vmin;font-weight:800;letter-spacing:.14em;margin:3vmin 0;font-variant-numeric:tabular-nums}
+.pair{display:flex;align-items:center;gap:6vmin}
+.qr{width:30vmin;height:30vmin;background:#fff;border-radius:2vmin;padding:1.5vmin;box-sizing:border-box}
+.qr svg{width:100%;height:100%}
+.scr input{font-size:3vmin;padding:1.6vmin 2vmin;border-radius:1.2vmin;border:2px solid #333;background:#161618;color:#fff;width:70vmin;max-width:90%;outline:none;margin-top:2vmin}
+.scr input:focus{border-color:#f97316}
+.scr button{font-size:2.6vmin;padding:1.4vmin 3.5vmin;border-radius:1.2vmin;border:0;background:#fff;color:#000;font-weight:700;margin:2vmin .8vmin 0;cursor:pointer}
+.scr button.g{background:#26262a;color:#fff}
+.scr button:focus{outline:3px solid #f97316}
+.small{font-size:1.8vmin!important;opacity:.45!important}
+#ident{position:absolute;inset:0;z-index:90;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(249,115,22,.93);text-align:center}
+#ident b{font-size:9vmin}#ident span{font-size:3.4vmin;margin-top:2vmin;opacity:.9}
+#dim{position:absolute;inset:0;background:#000;z-index:80;pointer-events:none;opacity:0}
+</style>
+</head>
+<body>
+<div id="rot"><div id="stage"></div><div id="ui"></div><div id="ident"><b></b><span></span></div></div>
+<div id="dim"></div>
+<script src="player.js"></script>
+</body>
+</html>

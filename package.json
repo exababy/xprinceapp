@@ -2,12 +2,17 @@
   "name": "xprince-signage",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["server", "web", "player"],
+  "workspaces": [
+    "server",
+    "web",
+    "player"
+  ],
   "scripts": {
     "build": "npm run build -w player && npm run build -w web",
     "start": "npm start -w server",
     "dev:web": "npm run dev -w web",
-    "dev:server": "npm run dev -w server"
+    "dev:server": "npm run dev -w server",
+    "apk": "node scripts-apk.mjs"
   },
   "dependencies": {
     "qrcode-generator": "^1.4.4"

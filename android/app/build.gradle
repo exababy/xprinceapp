@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// İsteğe bağlı: -PserverUrl=http://192.168.1.10:3000 ile sunucu adresi APK'ya gömülür
+def serverUrl = project.findProperty('serverUrl') ?: ''
+def ks = rootProject.file('keystore.jks')
+
+android {
+    namespace 'app.xprince.player'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.xprince.player'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'DEFAULT_SERVER', "\"${serverUrl}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword 'xprince-player'
+                keyAlias 'player'
+                keyPassword 'xprince-player'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    applicationVariants.configureEach { v ->
+        v.outputs.configureEach { outputFileName = 'xprince-player.apk' }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

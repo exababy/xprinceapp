@@ -9,3 +9,4 @@ android/local.properties
 android/app/src/main/assets/player/
 *.log
 .DS_Store
+android/keystore.jks
