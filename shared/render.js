@@ -459,6 +459,15 @@ export class Stage {
       const drift = Math.abs(v.currentTime - want), nowMs = Date.now();
       if (!playing) { if (v.readyState >= 1 && drift > 0.08) { try { v.currentTime = want; } catch (e) {} } }
       else if (v.readyState >= 2 && !v.seeking && drift > 2 && nowMs - (el._seekAt || 0) > 8000) { el._seekAt = nowMs; try { v.currentTime = want; } catch (e) {} }
+      // Bekçi: video oynuyor olması gerekirken 10 sn ilerlemediyse bildir ve eşitlemeden baştan yüklemeyi dene
+      if (playing) {
+        if (v.currentTime !== el._lastT) { el._lastT = v.currentTime; el._moved = nowMs; }
+        else if (nowMs - (el._moved || (el._moved = nowMs)) > 10000 && (el._retries || 0) < 3) {
+          el._retries = (el._retries || 0) + 1; el._moved = nowMs; el._seekAt = nowMs + 3600000; // bu klipte artık konum atlatma
+          if (this.opts.onMediaIssue) this.opts.onMediaIssue({ clip: c.name, src: c.props.src, code: 'stall', state: v.readyState, net: v.networkState });
+          try { v.load(); } catch (e) {}
+        }
+      }
       if (playing && v.paused) {
         const pr = v.play();
         if (pr && pr.catch) pr.catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } });
@@ -495,6 +504,7 @@ export class Stage {
         v.poster = BLANK; // Android WebView'un varsayılan "oynat" kapak görüntüsünü gizler
         v.style.objectFit = p.fit || 'cover';
         v.src = this.url(p.src);
+        v.addEventListener('error', () => { if (o.onMediaIssue) o.onMediaIssue({ clip: c.name, src: p.src, code: v.error ? v.error.code : 0, msg: v.error && v.error.message }); });
         el._video = v;
         el.append(v);
       }

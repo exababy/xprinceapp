@@ -4,7 +4,7 @@ import { Stage, playlistDuration, resolveSchedule, mediaUrls } from '../../share
 import qrcode from 'qrcode-generator';
 
 const N = window.XPNative || null; // Android köprüsü (yoksa tarayıcıdayız)
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const $ = (id) => document.getElementById(id);
 const rot = $('rot'), stageEl = $('stage'), ui = $('ui'), ident = $('ident'), dim = $('dim');
 
@@ -105,7 +105,14 @@ document.addEventListener('keydown', (e) => { if ((e.key === 'ContextMenu' || e.
 window.__xpMenu = () => { if (!ui.firstChild) settingsMenu(); };
 
 /* ---------------- Oynatma ---------------- */
-const resolveUrl = (src) => cached[src] || (/^https?:/.test(src) ? src : base + src);
+const noCache = {}; // yerel kopyası oynatılamayan dosyalar: sunucudan akıtılır
+const resolveUrl = (src) => (!noCache[src] && cached[src]) || (/^https?:/.test(src) ? src : base + src);
+let issue = null;
+function onMediaIssue(i) {
+  issue = { clip: i.clip, code: i.code, msg: String(i.msg || '').slice(0, 120), state: i.state, net: i.net, local: !!(cached[i.src] && !noCache[i.src]), at: Date.now() };
+  // Yerel kopya oynamıyorsa bir kez de doğrudan sunucudan dene
+  if (i.code !== 'stall' && cached[i.src] && !noCache[i.src]) { noCache[i.src] = 1; setTimeout(() => pick(true), 500); }
+}
 function fetchJson(path) {
   const key = 'xp.w.' + path;
   return fetch(base + path + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token))
@@ -135,7 +142,7 @@ function pick(force) {
   if (stage) stage.destroy();
   stageEl.innerHTML = '';
   current = { id, raw: p, data: p.data, dur, name: p.name };
-  stage = new Stage(stageEl, { resolveUrl, fetchJson, getPlaylist: (pid) => content.playlists[pid] });
+  stage = new Stage(stageEl, { resolveUrl, fetchJson, onMediaIssue, getPlaylist: (pid) => content.playlists[pid] });
   stage.setData(p.data);
   screen('');
   layout();
@@ -152,7 +159,7 @@ function nowPlaying() {
   if (!current || !stage) return {};
   const t = (Date.now() / 1000) % current.dur;
   const a = stage.activeClips(t);
-  return { playlistId: current.id, playlist: current.name, clip: a.length ? a[0].c.name : '', t: Math.round(t * 10) / 10, duration: current.dur };
+  return { playlistId: current.id, playlist: current.name, clip: a.length ? a[0].c.name : '', t: Math.round(t * 10) / 10, duration: current.dur, issue: issue && Date.now() - issue.at < 120000 ? issue : undefined };
 }
 
 /* ---------------- Medya önbelleği (APK) ---------------- */

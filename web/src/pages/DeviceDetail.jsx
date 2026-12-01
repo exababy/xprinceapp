@@ -7,6 +7,7 @@ import { Menu, Sparkline, toast, toastErr, confirmDialog, useLoad } from '../ui.
 import { DeviceEditModal, ScreenModal, ORIENT, devName } from '../modals.jsx';
 import Preview from '../Preview.jsx';
 
+const ISSUE = { stall: 'video başlamıyor ya da takılıyor', 1: 'yükleme iptal edildi', 2: 'ağ hatası: dosya indirilemedi', 3: 'çözme hatası: cihaz bu videoyu çözemiyor', 4: 'bu video biçimi cihazda desteklenmiyor' };
 const upt = (s) => { if (!s) return ['—', '']; const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return [h, m]; };
 
 export default function DeviceDetail() {
@@ -46,6 +47,11 @@ export default function DeviceDetail() {
             <span className="btn icon sm" style={{ pointerEvents: 'none' }}><Play size={12} /></span>
             <div><div style={{ fontWeight: 650 }}>{np.playlist || (pl && pl.name) || '—'}</div><div className="muted xs">{d.online ? np.clip || '' : 'Çevrimdışı'}</div></div>
           </div>
+          {d.online && np.issue && (
+            <div className="err" style={{ padding: '0 14px 10px', margin: 0 }}>
+              Cihaz bu videoyu oynatamıyor: <b>{np.issue.clip}</b> — {ISSUE[np.issue.code] || 'bilinmeyen hata'}{np.issue.local ? ' (cihazdaki kopya)' : ' (sunucudan akış)'}{np.issue.msg ? ` • ${np.issue.msg}` : ''}
+            </div>
+          )}
         </div>
         <div className="col" style={{ gap: 12 }}>
           <div className="card">
